@@ -1,8 +1,66 @@
-_cdspp_visite_value eq GUID_VISITE and cdspp_analyzedat ge 2026-07-01T00:00:00Z
+Theme Distribution SVG =
+VAR BarWidth = 240
+VAR TotalVisits = [Theme Total Analyzed]
+VAR CurrentVisits = [Theme Visits]
 
+VAR PositiveVisits =
+    COALESCE([Theme Positive Visits], 0)
 
-empty(body('Rechercher_analyses_recentes')?['value'])
+VAR NegativeVisits =
+    COALESCE([Theme Negative Visits], 0)
 
+VAR FilledWidth =
+    ROUND(
+        BarWidth *
+        MIN(1, DIVIDE(CurrentVisits, TotalVisits, 0)),
+        0
+    )
 
+VAR PositiveWidth =
+    ROUND(
+        FilledWidth *
+        DIVIDE(
+            PositiveVisits,
+            PositiveVisits + NegativeVisits,
+            0
+        ),
+        0
+    )
 
-_nomlogiquedulookup_value eq GUID_ANALYSE
+VAR NegativeWidth =
+    FilledWidth - PositiveWidth
+
+RETURN
+IF(
+    TotalVisits > 0 && CurrentVisits > 0,
+    "data:image/svg+xml;utf8," &
+    "<svg xmlns='http://www.w3.org/2000/svg'
+        width='240' height='20'
+        viewBox='0 0 240 20'>" &
+
+    "<defs>
+        <clipPath id='bar'>
+            <rect x='0' y='3'
+                width='240' height='14' rx='4'/>
+        </clipPath>
+    </defs>" &
+
+    "<g clip-path='url(%23bar)'>" &
+
+    "<rect x='0' y='3'
+        width='240' height='14'
+        fill='%23E5E8EF'/>" &
+
+    "<rect x='0' y='3'
+        width='" & PositiveWidth & "'
+        height='14'
+        fill='%2318A942'/>" &
+
+    "<rect x='" & PositiveWidth & "' y='3'
+        width='" & NegativeWidth & "'
+        height='14'
+        fill='%23F04452'/>" &
+
+    "</g></svg>",
+    BLANK()
+)
