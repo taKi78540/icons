@@ -1,18 +1,21 @@
 
-{
-  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-  "data": {
-    "name": "dataset"
-  },
-  "background": "transparent",
-  "autosize": {
-    "type": "fit",
-    "contains": "padding"
-  },
-  "width": "container",
-  "height": "container",
-  "padding": 15,
-  "transform": [
+"transform": [
+    {
+      "calculate": "datum['cdspp_subtheme']",
+      "as": "Subtheme"
+    },
+    {
+      "calculate": "datum['cdspp_polarity']",
+      "as": "Polarity"
+    },
+    {
+      "calculate": "datum['Theme Visits']",
+      "as": "Comments"
+    },
+    {
+      "calculate": "datum['Theme Share %']",
+      "as": "Share"
+    },
     {
       "filter": "isValid(datum.Comments) && isValid(datum.Share) && datum.Comments > 0"
     },
@@ -25,132 +28,3 @@
       "as": "Details"
     }
   ],
-  "encoding": {
-    "x": {
-      "field": "Comments",
-      "type": "quantitative",
-      "title": "Number of comments",
-      "scale": {
-        "zero": true,
-        "padding": 45
-      },
-      "axis": {
-        "format": ",d",
-        "grid": true
-      }
-    },
-    "y": {
-      "field": "Share",
-      "type": "quantitative",
-      "title": "Share of comments",
-      "scale": {
-        "zero": true,
-        "padding": 40
-      },
-      "axis": {
-        "format": ".0%",
-        "grid": true
-      }
-    }
-  },
-  "layer": [
-    {
-      "mark": {
-        "type": "circle",
-        "opacity": 0.65,
-        "strokeWidth": 1.5
-      },
-      "encoding": {
-        "size": {
-          "field": "Comments",
-          "type": "quantitative",
-          "scale": {
-            "range": [80, 2200]
-          },
-          "legend": null
-        },
-        "color": {
-          "field": "PolarityEN",
-          "type": "nominal",
-          "scale": {
-            "domain": ["Positive", "Negative"],
-            "range": ["#18A942", "#F04452"]
-          },
-          "legend": {
-            "title": null,
-            "orient": "top",
-            "direction": "horizontal"
-          }
-        },
-        "tooltip": [
-          {
-            "field": "Subtheme",
-            "title": "Sub-theme"
-          },
-          {
-            "field": "PolarityEN",
-            "title": "Polarity"
-          },
-          {
-            "field": "Comments",
-            "title": "Comments",
-            "format": ",.0f"
-          },
-          {
-            "field": "Share",
-            "title": "Share",
-            "format": ".1%"
-          }
-        ]
-      }
-    },
-    {
-      "mark": {
-        "type": "text",
-        "dy": -32,
-        "fontSize": 11,
-        "fontWeight": "bold",
-        "color": "#25315B",
-        "limit": 180
-      },
-      "encoding": {
-        "text": {
-          "field": "Subtheme"
-        }
-      }
-    },
-    {
-      "mark": {
-        "type": "text",
-        "dy": -19,
-        "fontSize": 10,
-        "color": "#64748B"
-      },
-      "encoding": {
-        "text": {
-          "field": "Details"
-        }
-      }
-    }
-  ],
-  "config": {
-    "font": "Segoe UI",
-    "view": {
-      "stroke": null
-    },
-    "axis": {
-      "labelColor": "#64748B",
-      "titleColor": "#25315B",
-      "labelFontSize": 11,
-      "titleFontSize": 11,
-      "gridColor": "#E5E8EF",
-      "domainColor": "#CBD5E1",
-      "tickColor": "#CBD5E1"
-    },
-    "legend": {
-      "labelFontSize": 11,
-      "labelColor": "#25315B",
-      "symbolType": "circle"
-    }
-  }
-}
