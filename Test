@@ -1,5 +1,18 @@
 
-"transform": [
+{
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "data": {
+    "name": "dataset"
+  },
+  "background": "transparent",
+  "autosize": {
+    "type": "fit",
+    "contains": "padding"
+  },
+  "width": "container",
+  "height": "container",
+  "padding": 15,
+  "transform": [
     {
       "calculate": "datum['cdspp_subtheme']",
       "as": "Subtheme"
@@ -20,11 +33,192 @@
       "filter": "isValid(datum.Comments) && isValid(datum.Share) && datum.Comments > 0"
     },
     {
-      "calculate": "datum.Polarity == 'Positif' || datum.Polarity == 'Positive' ? 'Positive' : 'Negative'",
+      "calculate": "datum.Polarity == 'Positif' || datum.Polarity == 'Positive' ? 'Positive' : datum.Polarity == 'Négatif' || datum.Polarity == 'Negative' ? 'Negative' : null",
       "as": "PolarityEN"
     },
     {
-      "calculate": "format(datum.Comments, ',.0f') + ' · ' + format(datum.Share, '.1%')",
+      "filter": "isValid(datum.PolarityEN)"
+    },
+    {
+      "calculate": "format(datum.Comments, ',.0f') + ' comments · ' + format(datum.Share, '.1%')",
       "as": "Details"
+    },
+    {
+      "window": [
+        {
+          "op": "row_number",
+          "as": "LabelRank"
+        }
+      ],
+      "sort": [
+        {
+          "field": "Comments",
+          "order": "descending"
+        },
+        {
+          "field": "Subtheme",
+          "order": "ascending"
+        }
+      ]
     }
   ],
+  "encoding": {
+    "x": {
+      "field": "Comments",
+      "type": "quantitative",
+      "title": "Number of comments",
+      "scale": {
+        "zero": true,
+        "domainMin": 0,
+        "padding": 40
+      },
+      "axis": {
+        "format": ",d",
+        "tickCount": 6,
+        "grid": true
+      }
+    },
+    "y": {
+      "field": "Share",
+      "type": "quantitative",
+      "title": "Share of comments",
+      "scale": {
+        "zero": true,
+        "domainMin": 0,
+        "padding": 35
+      },
+      "axis": {
+        "format": ".0%",
+        "tickCount": 5,
+        "grid": true
+      }
+    }
+  },
+  "layer": [
+    {
+      "mark": {
+        "type": "circle",
+        "opacity": 0.6,
+        "strokeWidth": 1.2
+      },
+      "encoding": {
+        "size": {
+          "field": "Comments",
+          "type": "quantitative",
+          "scale": {
+            "range": [35, 1000]
+          },
+          "legend": null
+        },
+        "color": {
+          "field": "PolarityEN",
+          "type": "nominal",
+          "scale": {
+            "domain": ["Positive", "Negative"],
+            "range": ["#18A942", "#F04452"]
+          },
+          "legend": {
+            "title": null,
+            "orient": "top",
+            "direction": "horizontal"
+          }
+        },
+        "tooltip": [
+          {
+            "field": "Subtheme",
+            "title": "Sub-theme"
+          },
+          {
+            "field": "PolarityEN",
+            "title": "Polarity"
+          },
+          {
+            "field": "Comments",
+            "type": "quantitative",
+            "title": "Comments",
+            "format": ",.0f"
+          },
+          {
+            "field": "Share",
+            "type": "quantitative",
+            "title": "Share of comments",
+            "format": ".1%"
+          }
+        ]
+      }
+    },
+    {
+      "transform": [
+        {
+          "filter": "datum.LabelRank <= 6"
+        }
+      ],
+      "mark": {
+        "type": "text",
+        "fontSize": 11,
+        "fontWeight": "bold",
+        "color": "#25315B",
+        "limit": 175,
+        "align": {
+          "expr": "datum.LabelRank <= 2 ? 'right' : 'center'"
+        },
+        "dy": {
+          "expr": "datum.LabelRank % 2 == 1 ? -35 : 25"
+        }
+      },
+      "encoding": {
+        "text": {
+          "field": "Subtheme",
+          "type": "nominal"
+        }
+      }
+    },
+    {
+      "transform": [
+        {
+          "filter": "datum.LabelRank <= 6"
+        }
+      ],
+      "mark": {
+        "type": "text",
+        "fontSize": 10,
+        "color": "#64748B",
+        "align": {
+          "expr": "datum.LabelRank <= 2 ? 'right' : 'center'"
+        },
+        "dy": {
+          "expr": "datum.LabelRank % 2 == 1 ? -22 : 38"
+        }
+      },
+      "encoding": {
+        "text": {
+          "field": "Details",
+          "type": "nominal"
+        }
+      }
+    }
+  ],
+  "config": {
+    "font": "Segoe UI",
+    "view": {
+      "stroke": null
+    },
+    "axis": {
+      "labelColor": "#64748B",
+      "titleColor": "#25315B",
+      "labelFontSize": 10,
+      "titleFontSize": 11,
+      "titleFontWeight": "normal",
+      "titlePadding": 10,
+      "gridColor": "#E5E8EF",
+      "domainColor": "#CBD5E1",
+      "tickColor": "#CBD5E1"
+    },
+    "legend": {
+      "labelFontSize": 11,
+      "labelColor": "#25315B",
+      "symbolType": "circle",
+      "symbolSize": 100
+    }
+  }
+}
