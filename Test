@@ -6,7 +6,12 @@
   "width": "container",
   "height": "container",
   "autosize": {"type": "fit", "contains": "padding"},
-  "padding": 15,
+  "padding": {
+    "left": 10,
+    "right": 230,
+    "top": 15,
+    "bottom": 10
+  },
   "transform": [
     {
       "calculate": "datum['cdspp_subtheme']",
@@ -50,7 +55,7 @@
       ]
     },
     {
-      "calculate": "datum.MaxComments * 1.18",
+      "calculate": "datum.MaxComments * 1.12",
       "as": "ChartEnd"
     },
     {
@@ -68,12 +73,8 @@
       ]
     },
     {
-      "calculate": "datum.Group == 'Negative' ? 0.94 - datum.LabelRank * 0.12 : 0.46 - datum.LabelRank * 0.12",
+      "calculate": "datum.Group == 'Negative' ? 0.86 - (datum.LabelRank - 1) * 0.14 : 0.35 - (datum.LabelRank - 1) * 0.14",
       "as": "LabelY"
-    },
-    {
-      "calculate": "datum.Group == 'Negative' ? datum.MaxComments * 0.38 : datum.MaxComments * 1.14",
-      "as": "LabelX"
     },
     {
       "calculate": "format(datum.Comments, ',.0f') + ' comments · ' + format(datum.NegativeRate, '.0%') + ' neg.'",
@@ -116,19 +117,19 @@
       ],
       "mark": {
         "type": "rect",
-        "opacity": 0.65
+        "opacity": 0.75
       },
       "encoding": {
         "x": {
           "field": "XStart",
           "type": "quantitative",
-          "title": null
+          "title": "Number of comments"
         },
         "x2": {"field": "XEnd"},
         "y": {
           "field": "YStart",
           "type": "quantitative",
-          "title": null
+          "title": "Negative share"
         },
         "y2": {"field": "YEnd"},
         "fill": {
@@ -168,9 +169,10 @@
       "encoding": {
         "x": {
           "field": "T",
-          "type": "quantitative",
-          "title": null
-        }
+          "type": "quantitative"
+        },
+        "y": {"datum": 0, "type": "quantitative"},
+        "y2": {"datum": 1}
       }
     },
     {
@@ -183,58 +185,8 @@
       "encoding": {
         "y": {
           "field": "Mid",
-          "type": "quantitative",
-          "title": null
+          "type": "quantitative"
         }
-      }
-    },
-    {
-      "transform": [
-        {
-          "aggregate": [
-            {"op": "max", "field": "ChartEnd", "as": "End"}
-          ]
-        },
-        {
-          "calculate": "['Minor issues','Priority issues','Secondary strengths','Key strengths']",
-          "as": "Zones"
-        },
-        {
-          "flatten": ["Zones"],
-          "as": ["Zone"]
-        },
-        {
-          "calculate": "datum.Zone == 'Priority issues' || datum.Zone == 'Key strengths' ? datum.End : 0",
-          "as": "TitleX"
-        },
-        {
-          "calculate": "datum.Zone == 'Minor issues' || datum.Zone == 'Priority issues' ? 1.08 : -0.08",
-          "as": "TitleY"
-        }
-      ],
-      "mark": {
-        "type": "text",
-        "fontSize": 10,
-        "fontWeight": "bold",
-        "align": {
-          "expr": "datum.TitleX == 0 ? 'left' : 'right'"
-        },
-        "color": {
-          "expr": "datum.TitleY > 0.5 ? '#B52E48' : '#16853B'"
-        }
-      },
-      "encoding": {
-        "x": {
-          "field": "TitleX",
-          "type": "quantitative",
-          "title": null
-        },
-        "y": {
-          "field": "TitleY",
-          "type": "quantitative",
-          "title": null
-        },
-        "text": {"field": "Zone"}
       }
     },
     {
@@ -243,31 +195,30 @@
       ],
       "mark": {
         "type": "rule",
-        "strokeWidth": 0.8,
         "color": "#94A3B8",
-        "opacity": 0.7
+        "strokeWidth": 0.8,
+        "opacity": 0.6
       },
       "encoding": {
         "x": {
           "field": "Comments",
-          "type": "quantitative",
-          "title": null
+          "type": "quantitative"
         },
         "y": {
           "field": "NegativeRate",
-          "type": "quantitative",
-          "title": null
+          "type": "quantitative"
         },
-        "x2": {"field": "LabelX"},
+        "x2": {"value": "width"},
         "y2": {"field": "LabelY"}
       }
     },
     {
       "mark": {
         "type": "circle",
-        "opacity": 0.82,
+        "opacity": 0.85,
         "stroke": "#FFFFFF",
-        "strokeWidth": 1.2
+        "strokeWidth": 1.3,
+        "clip": false
       },
       "encoding": {
         "x": {
@@ -280,7 +231,7 @@
           },
           "axis": {
             "format": ",d",
-            "tickCount": 6,
+            "tickCount": 5,
             "grid": true
           }
         },
@@ -289,19 +240,20 @@
           "type": "quantitative",
           "title": "Negative share",
           "scale": {
-            "domain": [-0.12, 1.12],
+            "domain": [-0.08, 1.08],
             "nice": false
           },
           "axis": {
             "format": ".0%",
-            "values": [0, 0.25, 0.5, 0.75, 1]
+            "values": [0, 0.25, 0.5, 0.75, 1],
+            "grid": true
           }
         },
         "size": {
           "field": "Comments",
           "type": "quantitative",
           "scale": {
-            "range": [35, 1000],
+            "range": [30, 950],
             "zero": true
           },
           "legend": null
@@ -312,7 +264,11 @@
           "title": "Negative share",
           "scale": {
             "domain": [0, 0.5, 1],
-            "range": ["#18A942", "#F2C94C", "#F04452"]
+            "range": [
+              "#18A942",
+              "#F2C94C",
+              "#F04452"
+            ]
           },
           "legend": {
             "orient": "top",
@@ -333,6 +289,12 @@
             "format": ",.0f"
           },
           {
+            "field": "Share",
+            "type": "quantitative",
+            "title": "Share of context",
+            "format": ".1%"
+          },
+          {
             "field": "PositiveComments",
             "type": "quantitative",
             "title": "Positive comments",
@@ -351,12 +313,43 @@
             "format": ".1%"
           },
           {
-            "field": "Share",
+            "field": "Threshold",
             "type": "quantitative",
-            "title": "Share of context",
-            "format": ".1%"
+            "title": "Average volume threshold",
+            "format": ".1f"
           }
         ]
+      }
+    },
+    {
+      "data": {
+        "values": [
+          {
+            "Title": "MAIN PAIN POINTS",
+            "Y": 1.02,
+            "Color": "#C52D46"
+          },
+          {
+            "Title": "MAIN STRENGTHS",
+            "Y": 0.48,
+            "Color": "#16853B"
+          }
+        ]
+      },
+      "mark": {
+        "type": "text",
+        "align": "left",
+        "baseline": "middle",
+        "dx": 12,
+        "fontSize": 11,
+        "fontWeight": "bold",
+        "clip": false,
+        "color": {"expr": "datum.Color"}
+      },
+      "encoding": {
+        "x": {"value": "width"},
+        "y": {"field": "Y", "type": "quantitative"},
+        "text": {"field": "Title"}
       }
     },
     {
@@ -365,25 +358,21 @@
       ],
       "mark": {
         "type": "text",
+        "align": "left",
+        "baseline": "middle",
+        "dx": 12,
+        "dy": -6,
         "fontSize": 11,
         "fontWeight": "bold",
+        "limit": 210,
         "color": "#25315B",
-        "limit": 225,
-        "dy": -7,
-        "align": {
-          "expr": "datum.Group == 'Negative' ? 'left' : 'right'"
-        }
+        "clip": false
       },
       "encoding": {
-        "x": {
-          "field": "LabelX",
-          "type": "quantitative",
-          "title": null
-        },
+        "x": {"value": "width"},
         "y": {
           "field": "LabelY",
-          "type": "quantitative",
-          "title": null
+          "type": "quantitative"
         },
         "text": {"field": "Subtheme"}
       }
@@ -394,23 +383,20 @@
       ],
       "mark": {
         "type": "text",
-        "fontSize": 10,
-        "color": "#64748B",
+        "align": "left",
+        "baseline": "middle",
+        "dx": 12,
         "dy": 7,
-        "align": {
-          "expr": "datum.Group == 'Negative' ? 'left' : 'right'"
-        }
+        "fontSize": 10,
+        "limit": 210,
+        "color": "#64748B",
+        "clip": false
       },
       "encoding": {
-        "x": {
-          "field": "LabelX",
-          "type": "quantitative",
-          "title": null
-        },
+        "x": {"value": "width"},
         "y": {
           "field": "LabelY",
-          "type": "quantitative",
-          "title": null
+          "type": "quantitative"
         },
         "text": {"field": "Details"}
       }
