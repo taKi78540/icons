@@ -5,16 +5,8 @@
   "background": "transparent",
   "width": "container",
   "height": "container",
-  "autosize": {
-    "type": "fit",
-    "contains": "padding"
-  },
-  "padding": {
-    "left": 10,
-    "right": 20,
-    "top": 15,
-    "bottom": 20
-  },
+  "autosize": {"type": "fit", "contains": "padding"},
+  "padding": 15,
   "transform": [
     {
       "calculate": "datum['cdspp_subtheme']",
@@ -48,7 +40,7 @@
         {
           "op": "mean",
           "field": "Comments",
-          "as": "VolumeThreshold"
+          "as": "Threshold"
         },
         {
           "op": "max",
@@ -58,31 +50,34 @@
       ]
     },
     {
+      "calculate": "datum.MaxComments * 1.18",
+      "as": "ChartEnd"
+    },
+    {
       "calculate": "datum.NegativeRate >= 0.5 ? 'Negative' : 'Positive'",
-      "as": "PolarityGroup"
+      "as": "Group"
     },
     {
       "window": [
-        {
-          "op": "row_number",
-          "as": "LabelRank"
-        }
+        {"op": "row_number", "as": "LabelRank"}
       ],
-      "groupby": ["PolarityGroup"],
+      "groupby": ["Group"],
       "sort": [
-        {
-          "field": "Comments",
-          "order": "descending"
-        },
-        {
-          "field": "Subtheme",
-          "order": "ascending"
-        }
+        {"field": "Comments", "order": "descending"},
+        {"field": "Subtheme", "order": "ascending"}
       ]
     },
     {
+      "calculate": "datum.Group == 'Negative' ? 0.94 - datum.LabelRank * 0.12 : 0.46 - datum.LabelRank * 0.12",
+      "as": "LabelY"
+    },
+    {
+      "calculate": "datum.Group == 'Negative' ? datum.MaxComments * 0.38 : datum.MaxComments * 1.14",
+      "as": "LabelX"
+    },
+    {
       "calculate": "format(datum.Comments, ',.0f') + ' comments · ' + format(datum.NegativeRate, '.0%') + ' neg.'",
-      "as": "LabelDetails"
+      "as": "Details"
     }
   ],
   "layer": [
@@ -90,20 +85,12 @@
       "transform": [
         {
           "aggregate": [
-            {
-              "op": "max",
-              "field": "MaxComments",
-              "as": "Maximum"
-            },
-            {
-              "op": "max",
-              "field": "VolumeThreshold",
-              "as": "Threshold"
-            }
+            {"op": "max", "field": "Threshold", "as": "T"},
+            {"op": "max", "field": "ChartEnd", "as": "End"}
           ]
         },
         {
-          "calculate": "['Low-volume pain points','Priority pain points','Secondary strengths','Key strengths']",
+          "calculate": "['Minor issues','Priority issues','Secondary strengths','Key strengths']",
           "as": "Zones"
         },
         {
@@ -111,15 +98,15 @@
           "as": ["Zone"]
         },
         {
-          "calculate": "datum.Zone == 'Priority pain points' || datum.Zone == 'Key strengths' ? datum.Threshold : 0",
+          "calculate": "datum.Zone == 'Priority issues' || datum.Zone == 'Key strengths' ? datum.T : 0",
           "as": "XStart"
         },
         {
-          "calculate": "datum.Zone == 'Priority pain points' || datum.Zone == 'Key strengths' ? datum.Maximum * 1.20 : datum.Threshold",
+          "calculate": "datum.Zone == 'Priority issues' || datum.Zone == 'Key strengths' ? datum.End : datum.T",
           "as": "XEnd"
         },
         {
-          "calculate": "datum.Zone == 'Low-volume pain points' || datum.Zone == 'Priority pain points' ? 0.5 : 0",
+          "calculate": "datum.Zone == 'Minor issues' || datum.Zone == 'Priority issues' ? 0.5 : 0",
           "as": "YStart"
         },
         {
@@ -134,12 +121,14 @@
       "encoding": {
         "x": {
           "field": "XStart",
-          "type": "quantitative"
+          "type": "quantitative",
+          "title": null
         },
         "x2": {"field": "XEnd"},
         "y": {
           "field": "YStart",
-          "type": "quantitative"
+          "type": "quantitative",
+          "title": null
         },
         "y2": {"field": "YEnd"},
         "fill": {
@@ -147,8 +136,8 @@
           "type": "nominal",
           "scale": {
             "domain": [
-              "Low-volume pain points",
-              "Priority pain points",
+              "Minor issues",
+              "Priority issues",
               "Secondary strengths",
               "Key strengths"
             ],
@@ -167,24 +156,35 @@
       "transform": [
         {
           "aggregate": [
-            {
-              "op": "max",
-              "field": "VolumeThreshold",
-              "as": "Threshold"
-            }
+            {"op": "max", "field": "Threshold", "as": "T"}
           ]
         }
       ],
       "mark": {
         "type": "rule",
         "color": "#94A3B8",
-        "strokeDash": [5, 5],
-        "strokeWidth": 1.2
+        "strokeDash": [4, 4]
       },
       "encoding": {
         "x": {
-          "field": "Threshold",
-          "type": "quantitative"
+          "field": "T",
+          "type": "quantitative",
+          "title": null
+        }
+      }
+    },
+    {
+      "data": {"values": [{"Mid": 0.5}]},
+      "mark": {
+        "type": "rule",
+        "color": "#94A3B8",
+        "strokeDash": [4, 4]
+      },
+      "encoding": {
+        "y": {
+          "field": "Mid",
+          "type": "quantitative",
+          "title": null
         }
       }
     },
@@ -192,34 +192,82 @@
       "transform": [
         {
           "aggregate": [
-            {"op": "count", "as": "Count"}
+            {"op": "max", "field": "ChartEnd", "as": "End"}
           ]
         },
         {
-          "calculate": "0.5",
-          "as": "Midpoint"
+          "calculate": "['Minor issues','Priority issues','Secondary strengths','Key strengths']",
+          "as": "Zones"
+        },
+        {
+          "flatten": ["Zones"],
+          "as": ["Zone"]
+        },
+        {
+          "calculate": "datum.Zone == 'Priority issues' || datum.Zone == 'Key strengths' ? datum.End : 0",
+          "as": "TitleX"
+        },
+        {
+          "calculate": "datum.Zone == 'Minor issues' || datum.Zone == 'Priority issues' ? 1.08 : -0.08",
+          "as": "TitleY"
         }
       ],
       "mark": {
-        "type": "rule",
-        "color": "#94A3B8",
-        "strokeDash": [5, 5],
-        "strokeWidth": 1.2
+        "type": "text",
+        "fontSize": 10,
+        "fontWeight": "bold",
+        "align": {
+          "expr": "datum.TitleX == 0 ? 'left' : 'right'"
+        },
+        "color": {
+          "expr": "datum.TitleY > 0.5 ? '#B52E48' : '#16853B'"
+        }
       },
       "encoding": {
+        "x": {
+          "field": "TitleX",
+          "type": "quantitative",
+          "title": null
+        },
         "y": {
-          "field": "Midpoint",
-          "type": "quantitative"
-        }
+          "field": "TitleY",
+          "type": "quantitative",
+          "title": null
+        },
+        "text": {"field": "Zone"}
+      }
+    },
+    {
+      "transform": [
+        {"filter": "datum.LabelRank <= 3"}
+      ],
+      "mark": {
+        "type": "rule",
+        "strokeWidth": 0.8,
+        "color": "#94A3B8",
+        "opacity": 0.7
+      },
+      "encoding": {
+        "x": {
+          "field": "Comments",
+          "type": "quantitative",
+          "title": null
+        },
+        "y": {
+          "field": "NegativeRate",
+          "type": "quantitative",
+          "title": null
+        },
+        "x2": {"field": "LabelX"},
+        "y2": {"field": "LabelY"}
       }
     },
     {
       "mark": {
         "type": "circle",
-        "opacity": 0.78,
+        "opacity": 0.82,
         "stroke": "#FFFFFF",
-        "strokeWidth": 1.3,
-        "clip": false
+        "strokeWidth": 1.2
       },
       "encoding": {
         "x": {
@@ -240,18 +288,20 @@
           "field": "NegativeRate",
           "type": "quantitative",
           "title": "Negative share",
-          "scale": {"domain": [0, 1]},
+          "scale": {
+            "domain": [-0.12, 1.12],
+            "nice": false
+          },
           "axis": {
             "format": ".0%",
-            "values": [0, 0.25, 0.5, 0.75, 1],
-            "grid": true
+            "values": [0, 0.25, 0.5, 0.75, 1]
           }
         },
         "size": {
           "field": "Comments",
           "type": "quantitative",
           "scale": {
-            "range": [50, 1400],
+            "range": [35, 1000],
             "zero": true
           },
           "legend": null
@@ -262,11 +312,7 @@
           "title": "Negative share",
           "scale": {
             "domain": [0, 0.5, 1],
-            "range": [
-              "#18A942",
-              "#F2C94C",
-              "#F04452"
-            ]
+            "range": ["#18A942", "#F2C94C", "#F04452"]
           },
           "legend": {
             "orient": "top",
@@ -287,12 +333,6 @@
             "format": ",.0f"
           },
           {
-            "field": "Share",
-            "type": "quantitative",
-            "title": "Share of comments",
-            "format": ".1%"
-          },
-          {
             "field": "PositiveComments",
             "type": "quantitative",
             "title": "Positive comments",
@@ -311,101 +351,83 @@
             "format": ".1%"
           },
           {
-            "field": "VolumeThreshold",
+            "field": "Share",
             "type": "quantitative",
-            "title": "Average volume threshold",
-            "format": ".1f"
+            "title": "Share of context",
+            "format": ".1%"
           }
         ]
       }
     },
     {
       "transform": [
-        {
-          "filter": "datum.LabelRank <= 3"
-        }
+        {"filter": "datum.LabelRank <= 3"}
       ],
       "mark": {
         "type": "text",
         "fontSize": 11,
         "fontWeight": "bold",
         "color": "#25315B",
-        "limit": 175,
+        "limit": 225,
+        "dy": -7,
         "align": {
-          "expr": "datum.Comments > datum.MaxComments * 0.7 ? 'right' : 'left'"
-        },
-        "dx": {
-          "expr": "datum.Comments > datum.MaxComments * 0.7 ? -8 : 8"
-        },
-        "dy": {
-          "expr": "datum.NegativeRate > 0.75 ? 23 + datum.LabelRank * 8 : -27 - datum.LabelRank * 8"
+          "expr": "datum.Group == 'Negative' ? 'left' : 'right'"
         }
       },
       "encoding": {
         "x": {
-          "field": "Comments",
-          "type": "quantitative"
+          "field": "LabelX",
+          "type": "quantitative",
+          "title": null
         },
         "y": {
-          "field": "NegativeRate",
-          "type": "quantitative"
+          "field": "LabelY",
+          "type": "quantitative",
+          "title": null
         },
-        "text": {
-          "field": "Subtheme",
-          "type": "nominal"
-        }
+        "text": {"field": "Subtheme"}
       }
     },
     {
       "transform": [
-        {
-          "filter": "datum.LabelRank <= 3"
-        }
+        {"filter": "datum.LabelRank <= 3"}
       ],
       "mark": {
         "type": "text",
         "fontSize": 10,
         "color": "#64748B",
+        "dy": 7,
         "align": {
-          "expr": "datum.Comments > datum.MaxComments * 0.7 ? 'right' : 'left'"
-        },
-        "dx": {
-          "expr": "datum.Comments > datum.MaxComments * 0.7 ? -8 : 8"
-        },
-        "dy": {
-          "expr": "datum.NegativeRate > 0.75 ? 36 + datum.LabelRank * 8 : -14 - datum.LabelRank * 8"
+          "expr": "datum.Group == 'Negative' ? 'left' : 'right'"
         }
       },
       "encoding": {
         "x": {
-          "field": "Comments",
-          "type": "quantitative"
+          "field": "LabelX",
+          "type": "quantitative",
+          "title": null
         },
         "y": {
-          "field": "NegativeRate",
-          "type": "quantitative"
+          "field": "LabelY",
+          "type": "quantitative",
+          "title": null
         },
-        "text": {
-          "field": "LabelDetails",
-          "type": "nominal"
-        }
+        "text": {"field": "Details"}
       }
     }
   ],
   "config": {
     "font": "Segoe UI",
-    "view": {
-      "stroke": null
-    },
+    "view": {"stroke": null},
     "axis": {
       "labelColor": "#64748B",
       "titleColor": "#25315B",
       "labelFontSize": 10,
       "titleFontSize": 11,
       "titleFontWeight": "normal",
-      "titlePadding": 12,
+      "titlePadding": 10,
       "gridColor": "#CBD5E1",
-      "gridOpacity": 0.35,
+      "gridOpacity": 0.3,
       "domainColor": "#CBD5E1",
       "tickColor": "#CBD5E1"
     },
