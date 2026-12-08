@@ -1,45 +1,24 @@
-Feedback Subthemes =
-VAR CurrentVisit =
-    SELECTEDVALUE('Visits'[VisitID])
+Feedback Title =
+VAR SelectedSubtheme =
+    SELECTEDVALUE(
+        'cdspp_AI_Themes'[cdspp_subtheme]
+    )
 
-VAR CurrentComment =
-    SELECTEDVALUE('Visits'[surveyFeedback])
-
-VAR Items =
-    CALCULATETABLE(
-        SUMMARIZE(
-            'cdspp_AI_Themes',
-            'cdspp_AI_Themes'[cdspp_subtheme],
-            'cdspp_AI_Themes'[cdspp_polarity]
-        ),
-        KEEPFILTERS(
-            TREATAS(
-                {CurrentVisit},
-                'cdspp_AI_Themes'[cdspp_visitid]
-            )
-        ),
-        KEEPFILTERS(
-            'cdspp_AI_Themes'[cdspp_subtheme] <> BLANK()
-        )
+VAR SelectedTheme =
+    SELECTEDVALUE(
+        'cdspp_AI_Themes'[cdspp_theme]
     )
 
 RETURN
-    IF(
-        ISBLANK(CurrentVisit)
-            || ISBLANK(CurrentComment)
-            || COUNTROWS(Items) = 0,
-        BLANK(),
-        CONCATENATEX(
-            Items,
-            SWITCH(
-                'cdspp_AI_Themes'[cdspp_polarity],
-                "Positif", "🟢 ",
-                "Négatif", "🔴 ",
-                "⚪ "
-            )
-            & 'cdspp_AI_Themes'[cdspp_subtheme],
-            UNICHAR(10),
-            'cdspp_AI_Themes'[cdspp_polarity], DESC,
-            'cdspp_AI_Themes'[cdspp_subtheme], ASC
-        )
+    SWITCH(
+        TRUE(),
+        ISFILTERED('cdspp_AI_Themes'[cdspp_subtheme])
+            && NOT ISBLANK(SelectedSubtheme),
+            "Feedback — " & SelectedSubtheme,
+
+        ISFILTERED('cdspp_AI_Themes'[cdspp_theme])
+            && NOT ISBLANK(SelectedTheme),
+            "Feedback — " & SelectedTheme,
+
+        "Feedback"
     )
