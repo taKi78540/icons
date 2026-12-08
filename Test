@@ -1,19 +1,31 @@
 Feedback Subthemes =
+VAR CurrentVisit =
+    SELECTEDVALUE('Visits'[VisitID])
+
 VAR Items =
-    SUMMARIZE(
-        FILTER(
-            'cdspp_AI_Themes',
-            NOT ISBLANK(
-                'cdspp_AI_Themes'[cdspp_subtheme]
-            )
+    CALCULATETABLE(
+        SUMMARIZE(
+            FILTER(
+                'cdspp_AI_Themes',
+                NOT ISBLANK(
+                    'cdspp_AI_Themes'[cdspp_subtheme]
+                )
+            ),
+            'cdspp_AI_Themes'[cdspp_subtheme],
+            'cdspp_AI_Themes'[cdspp_polarity]
         ),
-        'cdspp_AI_Themes'[cdspp_subtheme],
-        'cdspp_AI_Themes'[cdspp_polarity]
+        KEEPFILTERS(
+            TREATAS(
+                {CurrentVisit},
+                'cdspp_AI_Themes'[cdspp_visitid]
+            )
+        )
     )
 
 RETURN
     IF(
-        COUNTROWS(Items) > 0,
+        NOT ISBLANK(CurrentVisit)
+            && COUNTROWS(Items) > 0,
         CONCATENATEX(
             Items,
             SWITCH(
