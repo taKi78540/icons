@@ -1,87 +1,21 @@
-Bubble Positive Comments =
-CALCULATE(
-    DISTINCTCOUNT(cdspp_AI_Themes[cdspp_visitid]),
-    REMOVEFILTERS(cdspp_AI_Themes[cdspp_polarity]),
-    cdspp_AI_Themes[cdspp_polarity] IN {"Positif", "Positive"}
-)
-
-
-
-
-Bubble Negative Comments =
-CALCULATE(
-    DISTINCTCOUNT(cdspp_AI_Themes[cdspp_visitid]),
-    REMOVEFILTERS(cdspp_AI_Themes[cdspp_polarity]),
-    cdspp_AI_Themes[cdspp_polarity] IN {"Négatif", "Negative"}
-)
-
-
-
-
-Bubble Total Comments =
-[Bubble Positive Comments] + [Bubble Negative Comments]
-
-
-
-Bubble Total Context Comments =
-CALCULATE(
-    [Bubble Total Comments],
-    REMOVEFILTERS(cdspp_AI_Themes[cdspp_subtheme])
-)
-
-
-
-Bubble Share % =
-DIVIDE(
-    [Bubble Total Comments],
-    [Bubble Total Context Comments],
-    0
-
-
-
-)
-
-
-
-Bubble Negative % =
-DIVIDE(
-    [Bubble Negative Comments],
-    [Bubble Total Comments],
-    0
-)
-
-
-
-
-
-Bubble Positive % =
-DIVIDE(
-    [Bubble Positive Comments],
-    [Bubble Total Comments],
-    0
-)
-
-
-
-
 
 {
   "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-  "data": {
-    "name": "dataset"
-  },
+  "data": {"name": "dataset"},
   "background": "transparent",
+  "width": "container",
+  "height": "container",
   "autosize": {
     "type": "fit",
     "contains": "padding"
   },
-  "width": "container",
-  "height": "container",
-  "padding": 12,
+  "padding": {
+    "left": 10,
+    "right": 20,
+    "top": 15,
+    "bottom": 20
+  },
   "transform": [
-    {
-      "filter": "isValid(datum['cdspp_subtheme']) && isValid(datum['Bubble Total Comments']) && datum['Bubble Total Comments'] > 0"
-    },
     {
       "calculate": "datum['cdspp_subtheme']",
       "as": "Subtheme"
@@ -95,24 +29,46 @@ DIVIDE(
       "as": "Share"
     },
     {
-      "calculate": "datum['Bubble Negative %']",
+      "calculate": "isValid(datum['Bubble Negative %']) ? datum['Bubble Negative %'] : 0",
       "as": "NegativeRate"
     },
     {
-      "calculate": "datum['Bubble Positive Comments']",
+      "calculate": "isValid(datum['Bubble Positive Comments']) ? datum['Bubble Positive Comments'] : 0",
       "as": "PositiveComments"
     },
     {
-      "calculate": "datum['Bubble Negative Comments']",
+      "calculate": "isValid(datum['Bubble Negative Comments']) ? datum['Bubble Negative Comments'] : 0",
       "as": "NegativeComments"
+    },
+    {
+      "filter": "isValid(datum.Subtheme) && isValid(datum.Comments) && datum.Comments > 0"
+    },
+    {
+      "joinaggregate": [
+        {
+          "op": "mean",
+          "field": "Comments",
+          "as": "VolumeThreshold"
+        },
+        {
+          "op": "max",
+          "field": "Comments",
+          "as": "MaxComments"
+        }
+      ]
+    },
+    {
+      "calculate": "datum.NegativeRate >= 0.5 ? 'Negative' : 'Positive'",
+      "as": "PolarityGroup"
     },
     {
       "window": [
         {
           "op": "row_number",
-          "as": "Rank"
+          "as": "LabelRank"
         }
       ],
+      "groupby": ["PolarityGroup"],
       "sort": [
         {
           "field": "Comments",
@@ -125,26 +81,134 @@ DIVIDE(
       ]
     },
     {
-      "calculate": "format(datum.Comments, ',.0f') + ' comments · ' + format(datum.Share, '.1%')",
+      "calculate": "format(datum.Comments, ',.0f') + ' comments · ' + format(datum.NegativeRate, '.0%') + ' neg.'",
       "as": "LabelDetails"
     }
   ],
   "layer": [
     {
-      "data": {
-        "values": [
-          { "Threshold": 0.5 }
-        ]
+      "transform": [
+        {
+          "aggregate": [
+            {
+              "op": "max",
+              "field": "MaxComments",
+              "as": "Maximum"
+            },
+            {
+              "op": "max",
+              "field": "VolumeThreshold",
+              "as": "Threshold"
+            }
+          ]
+        },
+        {
+          "calculate": "['Low-volume pain points','Priority pain points','Secondary strengths','Key strengths']",
+          "as": "Zones"
+        },
+        {
+          "flatten": ["Zones"],
+          "as": ["Zone"]
+        },
+        {
+          "calculate": "datum.Zone == 'Priority pain points' || datum.Zone == 'Key strengths' ? datum.Threshold : 0",
+          "as": "XStart"
+        },
+        {
+          "calculate": "datum.Zone == 'Priority pain points' || datum.Zone == 'Key strengths' ? datum.Maximum * 1.20 : datum.Threshold",
+          "as": "XEnd"
+        },
+        {
+          "calculate": "datum.Zone == 'Low-volume pain points' || datum.Zone == 'Priority pain points' ? 0.5 : 0",
+          "as": "YStart"
+        },
+        {
+          "calculate": "datum.YStart + 0.5",
+          "as": "YEnd"
+        }
+      ],
+      "mark": {
+        "type": "rect",
+        "opacity": 0.65
       },
+      "encoding": {
+        "x": {
+          "field": "XStart",
+          "type": "quantitative"
+        },
+        "x2": {"field": "XEnd"},
+        "y": {
+          "field": "YStart",
+          "type": "quantitative"
+        },
+        "y2": {"field": "YEnd"},
+        "fill": {
+          "field": "Zone",
+          "type": "nominal",
+          "scale": {
+            "domain": [
+              "Low-volume pain points",
+              "Priority pain points",
+              "Secondary strengths",
+              "Key strengths"
+            ],
+            "range": [
+              "#FFF2F4",
+              "#FBDDE4",
+              "#F2FAF3",
+              "#DDF5E3"
+            ]
+          },
+          "legend": null
+        }
+      }
+    },
+    {
+      "transform": [
+        {
+          "aggregate": [
+            {
+              "op": "max",
+              "field": "VolumeThreshold",
+              "as": "Threshold"
+            }
+          ]
+        }
+      ],
       "mark": {
         "type": "rule",
+        "color": "#94A3B8",
         "strokeDash": [5, 5],
-        "strokeWidth": 1.5,
-        "color": "#94A3B8"
+        "strokeWidth": 1.2
+      },
+      "encoding": {
+        "x": {
+          "field": "Threshold",
+          "type": "quantitative"
+        }
+      }
+    },
+    {
+      "transform": [
+        {
+          "aggregate": [
+            {"op": "count", "as": "Count"}
+          ]
+        },
+        {
+          "calculate": "0.5",
+          "as": "Midpoint"
+        }
+      ],
+      "mark": {
+        "type": "rule",
+        "color": "#94A3B8",
+        "strokeDash": [5, 5],
+        "strokeWidth": 1.2
       },
       "encoding": {
         "y": {
-          "field": "Threshold",
+          "field": "Midpoint",
           "type": "quantitative"
         }
       }
@@ -153,8 +217,9 @@ DIVIDE(
       "mark": {
         "type": "circle",
         "opacity": 0.78,
-        "stroke": "white",
-        "strokeWidth": 1.4
+        "stroke": "#FFFFFF",
+        "strokeWidth": 1.3,
+        "clip": false
       },
       "encoding": {
         "x": {
@@ -162,8 +227,8 @@ DIVIDE(
           "type": "quantitative",
           "title": "Number of comments",
           "scale": {
-            "zero": true,
-            "padding": 35
+            "domainMin": 0,
+            "nice": false
           },
           "axis": {
             "format": ",d",
@@ -175,22 +240,21 @@ DIVIDE(
           "field": "NegativeRate",
           "type": "quantitative",
           "title": "Negative share",
-          "scale": {
-            "domain": [0, 1]
-          },
+          "scale": {"domain": [0, 1]},
           "axis": {
             "format": ".0%",
-            "tickCount": 6,
+            "values": [0, 0.25, 0.5, 0.75, 1],
             "grid": true
           }
         },
         "size": {
-          "field": "Share",
+          "field": "Comments",
           "type": "quantitative",
-          "legend": null,
           "scale": {
-            "range": [120, 2200]
-          }
+            "range": [50, 1400],
+            "zero": true
+          },
+          "legend": null
         },
         "color": {
           "field": "NegativeRate",
@@ -198,7 +262,11 @@ DIVIDE(
           "title": "Negative share",
           "scale": {
             "domain": [0, 0.5, 1],
-            "range": ["#1DB954", "#F2C94C", "#F04452"]
+            "range": [
+              "#18A942",
+              "#F2C94C",
+              "#F04452"
+            ]
           },
           "legend": {
             "orient": "top",
@@ -210,7 +278,6 @@ DIVIDE(
         "tooltip": [
           {
             "field": "Subtheme",
-            "type": "nominal",
             "title": "Sub-theme"
           },
           {
@@ -222,7 +289,7 @@ DIVIDE(
           {
             "field": "Share",
             "type": "quantitative",
-            "title": "Share of current selection",
+            "title": "Share of comments",
             "format": ".1%"
           },
           {
@@ -242,6 +309,12 @@ DIVIDE(
             "type": "quantitative",
             "title": "Negative share",
             "format": ".1%"
+          },
+          {
+            "field": "VolumeThreshold",
+            "type": "quantitative",
+            "title": "Average volume threshold",
+            "format": ".1f"
           }
         ]
       }
@@ -249,20 +322,23 @@ DIVIDE(
     {
       "transform": [
         {
-          "filter": "datum.Rank <= 8"
+          "filter": "datum.LabelRank <= 3"
         }
       ],
       "mark": {
         "type": "text",
-        "font": "Segoe UI",
         "fontSize": 11,
         "fontWeight": "bold",
-        "color": "#1F2937",
-        "limit": 170,
-        "align": "left",
-        "dx": 10,
+        "color": "#25315B",
+        "limit": 175,
+        "align": {
+          "expr": "datum.Comments > datum.MaxComments * 0.7 ? 'right' : 'left'"
+        },
+        "dx": {
+          "expr": "datum.Comments > datum.MaxComments * 0.7 ? -8 : 8"
+        },
         "dy": {
-          "expr": "datum.Rank % 2 == 0 ? -10 : 12"
+          "expr": "datum.NegativeRate > 0.75 ? 23 + datum.LabelRank * 8 : -27 - datum.LabelRank * 8"
         }
       },
       "encoding": {
@@ -283,19 +359,21 @@ DIVIDE(
     {
       "transform": [
         {
-          "filter": "datum.Rank <= 8"
+          "filter": "datum.LabelRank <= 3"
         }
       ],
       "mark": {
         "type": "text",
-        "font": "Segoe UI",
         "fontSize": 10,
-        "color": "#6B7280",
-        "limit": 170,
-        "align": "left",
-        "dx": 10,
+        "color": "#64748B",
+        "align": {
+          "expr": "datum.Comments > datum.MaxComments * 0.7 ? 'right' : 'left'"
+        },
+        "dx": {
+          "expr": "datum.Comments > datum.MaxComments * 0.7 ? -8 : 8"
+        },
         "dy": {
-          "expr": "datum.Rank % 2 == 0 ? 4 : 26"
+          "expr": "datum.NegativeRate > 0.75 ? 36 + datum.LabelRank * 8 : -14 - datum.LabelRank * 8"
         }
       },
       "encoding": {
@@ -315,26 +393,27 @@ DIVIDE(
     }
   ],
   "config": {
+    "font": "Segoe UI",
     "view": {
       "stroke": null
     },
-    "font": "Segoe UI",
     "axis": {
-      "labelColor": "#6B7280",
+      "labelColor": "#64748B",
       "titleColor": "#25315B",
       "labelFontSize": 10,
       "titleFontSize": 11,
       "titleFontWeight": "normal",
-      "titlePadding": 10,
-      "gridColor": "#E5E7EB",
+      "titlePadding": 12,
+      "gridColor": "#CBD5E1",
+      "gridOpacity": 0.35,
       "domainColor": "#CBD5E1",
       "tickColor": "#CBD5E1"
     },
     "legend": {
-      "labelColor": "#374151",
-      "labelFontSize": 11,
-      "titleColor": "#25315B",
-      "titleFontSize": 11
+      "labelFontSize": 10,
+      "labelColor": "#25315B",
+      "titleFontSize": 11,
+      "titleColor": "#25315B"
     }
   }
 }
