@@ -1,8 +1,11 @@
 
 {
-  "$schema": "https://vega.github.io/schema/vega/v5.json",
+  "$schema": "https://vega.github.io/schema/vega/v6.json",
   "background": "transparent",
-  "autosize": {"type": "fit", "contains": "padding"},
+  "autosize": {
+    "type": "fit",
+    "contains": "padding"
+  },
   "padding": 12,
   "data": [
     {
@@ -34,7 +37,7 @@
         },
         {
           "type": "filter",
-          "expr": "isValid(datum.Subtheme) && datum.Comments > 0"
+          "expr": "isValid(datum.Subtheme) && isValid(datum.Comments) && datum.Comments > 0"
         },
         {
           "type": "formula",
@@ -53,7 +56,7 @@
         },
         {
           "type": "formula",
-          "expr": "datum.Subtheme + ' (' + format(datum.Comments, ',.0f') + ' · ' + format(datum.NegativeRate, '.0%') + ' neg.)'",
+          "expr": "(length(datum.Subtheme) > 32 ? substring(datum.Subtheme, 0, 29) + '...' : datum.Subtheme) + ' (' + format(datum.Comments, ',.0f') + ' · ' + format(datum.NegativeRate, '.0%') + ' neg.)'",
           "as": "Label"
         }
       ]
@@ -98,7 +101,7 @@
     },
     {
       "name": "maxVolume",
-      "update": "length(data('stats')) && isValid(data('stats')[0].Maximum) ? max(1, data('stats')[0].Maximum * 1.12) : 1"
+      "update": "length(data('stats')) && isValid(data('stats')[0].Maximum) ? max(1, data('stats')[0].Maximum * 1.15) : 1"
     }
   ],
   "scales": [
@@ -121,15 +124,22 @@
     {
       "name": "bubbleSize",
       "type": "linear",
-      "domain": {"data": "pointsData", "field": "Comments"},
-      "range": [30, 950],
+      "domain": {
+        "data": "pointsData",
+        "field": "Comments"
+      },
+      "range": [35, 1000],
       "zero": true
     },
     {
       "name": "polarity",
       "type": "linear",
       "domain": [0, 0.5, 1],
-      "range": ["#18A942", "#F2C94C", "#F04452"],
+      "range": [
+        "#18A942",
+        "#F2C94C",
+        "#F04452"
+      ],
       "zero": true
     }
   ],
@@ -184,8 +194,7 @@
           "x2": {"scale": "x", "signal": "threshold"},
           "y": {"scale": "y", "value": 1},
           "y2": {"scale": "y", "value": 0.5},
-          "fill": {"value": "#FFF2F4"},
-          "fillOpacity": {"value": 0.65}
+          "fill": {"value": "#FFF2F4"}
         }
       }
     },
@@ -198,8 +207,7 @@
           "x2": {"signal": "width"},
           "y": {"scale": "y", "value": 1},
           "y2": {"scale": "y", "value": 0.5},
-          "fill": {"value": "#FBDDE4"},
-          "fillOpacity": {"value": 0.65}
+          "fill": {"value": "#FBDDE4"}
         }
       }
     },
@@ -212,8 +220,7 @@
           "x2": {"scale": "x", "signal": "threshold"},
           "y": {"scale": "y", "value": 0.5},
           "y2": {"scale": "y", "value": 0},
-          "fill": {"value": "#F2FAF3"},
-          "fillOpacity": {"value": 0.65}
+          "fill": {"value": "#F2FAF3"}
         }
       }
     },
@@ -226,8 +233,7 @@
           "x2": {"signal": "width"},
           "y": {"scale": "y", "value": 0.5},
           "y2": {"scale": "y", "value": 0},
-          "fill": {"value": "#DDF5E3"},
-          "fillOpacity": {"value": 0.65}
+          "fill": {"value": "#DDF5E3"}
         }
       }
     },
@@ -268,7 +274,7 @@
           "size": {"scale": "bubbleSize", "field": "Comments"},
           "shape": {"value": "circle"},
           "fill": {"scale": "polarity", "field": "NegativeRate"},
-          "fillOpacity": {"value": 0.78},
+          "fillOpacity": {"value": 0.75},
           "stroke": {"value": "#FFFFFF"},
           "strokeWidth": {"value": 1},
           "tooltip": {
@@ -313,13 +319,12 @@
       "interactive": false,
       "from": {"data": "mainBubbles"},
       "encode": {
-        "update": {
+        "enter": {
           "text": {"field": "datum.Label"},
           "font": {"value": "Segoe UI"},
           "fontSize": {"value": 11},
           "fontWeight": {"value": 600},
-          "fill": {"value": "#25315B"},
-          "limit": {"value": 240}
+          "fill": {"value": "#25315B"}
         }
       },
       "transform": [
