@@ -56,7 +56,7 @@
         },
         {
           "type": "formula",
-          "expr": "(length(datum.Subtheme) > 32 ? substring(datum.Subtheme, 0, 29) + '...' : datum.Subtheme) + ' (' + format(datum.Comments, ',.0f') + ' · ' + format(datum.NegativeRate, '.0%') + ' neg.)'",
+          "expr": "(length(datum.Subtheme) > 24 ? substring(datum.Subtheme, 0, 21) + '...' : datum.Subtheme) + ' · ' + format(datum.Comments, ',.0f') + ' · ' + format(datum.NegativeRate, '.0%') + ' neg.'",
           "as": "Label"
         }
       ]
@@ -128,7 +128,7 @@
         "data": "pointsData",
         "field": "Comments"
       },
-      "range": [35, 1000],
+      "range": [40, 1200],
       "zero": true
     },
     {
@@ -246,7 +246,8 @@
           "y": {"scale": "y", "value": 1},
           "y2": {"scale": "y", "value": 0},
           "stroke": {"value": "#94A3B8"},
-          "strokeDash": {"value": [4, 4]}
+          "strokeDash": {"value": [4, 4]},
+          "strokeWidth": {"value": 1}
         }
       }
     },
@@ -259,7 +260,8 @@
           "x2": {"signal": "width"},
           "y": {"scale": "y", "value": 0.5},
           "stroke": {"value": "#94A3B8"},
-          "strokeDash": {"value": [4, 4]}
+          "strokeDash": {"value": [4, 4]},
+          "strokeWidth": {"value": 1}
         }
       }
     },
@@ -269,11 +271,23 @@
       "from": {"data": "otherPoints"},
       "encode": {
         "update": {
-          "x": {"scale": "x", "field": "Comments"},
-          "y": {"scale": "y", "field": "NegativeRate"},
-          "size": {"scale": "bubbleSize", "field": "Comments"},
+          "x": {
+            "scale": "x",
+            "field": "Comments"
+          },
+          "y": {
+            "scale": "y",
+            "field": "NegativeRate"
+          },
+          "size": {
+            "scale": "bubbleSize",
+            "field": "Comments"
+          },
           "shape": {"value": "circle"},
-          "fill": {"scale": "polarity", "field": "NegativeRate"},
+          "fill": {
+            "scale": "polarity",
+            "field": "NegativeRate"
+          },
           "fillOpacity": {"value": 0.75},
           "stroke": {"value": "#FFFFFF"},
           "strokeWidth": {"value": 1},
@@ -294,11 +308,23 @@
       "from": {"data": "mainPoints"},
       "encode": {
         "update": {
-          "x": {"scale": "x", "field": "Comments"},
-          "y": {"scale": "y", "field": "NegativeRate"},
-          "size": {"scale": "bubbleSize", "field": "Comments"},
+          "x": {
+            "scale": "x",
+            "field": "Comments"
+          },
+          "y": {
+            "scale": "y",
+            "field": "NegativeRate"
+          },
+          "size": {
+            "scale": "bubbleSize",
+            "field": "Comments"
+          },
           "shape": {"value": "circle"},
-          "fill": {"scale": "polarity", "field": "NegativeRate"},
+          "fill": {
+            "scale": "polarity",
+            "field": "NegativeRate"
+          },
           "fillOpacity": {"value": 0.85},
           "stroke": {"value": "#FFFFFF"},
           "strokeWidth": {"value": 1.2},
@@ -319,18 +345,20 @@
       "interactive": false,
       "from": {"data": "mainBubbles"},
       "encode": {
-        "enter": {
+        "update": {
           "text": {"field": "datum.Label"},
           "font": {"value": "Segoe UI"},
-          "fontSize": {"value": 11},
-          "fontWeight": {"value": 600},
+          "fontSize": {"value": 10},
+          "fontWeight": {"value": 500},
           "fill": {"value": "#25315B"}
         }
       },
       "transform": [
         {
           "type": "label",
-          "size": {"signal": "[width, height]"},
+          "size": {
+            "signal": "[width, height]"
+          },
           "anchor": [
             "top",
             "top-right",
@@ -339,9 +367,16 @@
             "left",
             "bottom",
             "bottom-right",
-            "bottom-left"
+            "bottom-left",
+            "top",
+            "top-right",
+            "top-left",
+            "bottom"
           ],
-          "offset": [6, 8, 8, 10, 10, 6, 8, 8],
+          "offset": [
+            5, 5, 5, 6, 6, 5, 5, 5,
+            18, 18, 18, 18
+          ],
           "avoidBaseMark": true,
           "avoidMarks": ["secondaryBubbles"]
         }
