@@ -1,3 +1,69 @@
+Bubble Positive Comments =
+CALCULATE(
+    DISTINCTCOUNT(cdspp_AI_Themes[cdspp_visitid]),
+    REMOVEFILTERS(cdspp_AI_Themes[cdspp_polarity]),
+    cdspp_AI_Themes[cdspp_polarity] IN {"Positif", "Positive"}
+)
+
+
+
+
+Bubble Negative Comments =
+CALCULATE(
+    DISTINCTCOUNT(cdspp_AI_Themes[cdspp_visitid]),
+    REMOVEFILTERS(cdspp_AI_Themes[cdspp_polarity]),
+    cdspp_AI_Themes[cdspp_polarity] IN {"Négatif", "Negative"}
+)
+
+
+
+
+Bubble Total Comments =
+[Bubble Positive Comments] + [Bubble Negative Comments]
+
+
+
+Bubble Total Context Comments =
+CALCULATE(
+    [Bubble Total Comments],
+    REMOVEFILTERS(cdspp_AI_Themes[cdspp_subtheme])
+)
+
+
+
+Bubble Share % =
+DIVIDE(
+    [Bubble Total Comments],
+    [Bubble Total Context Comments],
+    0
+
+
+
+)
+
+
+
+Bubble Negative % =
+DIVIDE(
+    [Bubble Negative Comments],
+    [Bubble Total Comments],
+    0
+)
+
+
+
+
+
+Bubble Positive % =
+DIVIDE(
+    [Bubble Positive Comments],
+    [Bubble Total Comments],
+    0
+)
+
+
+
+
 
 {
   "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
@@ -11,43 +77,40 @@
   },
   "width": "container",
   "height": "container",
-  "padding": 15,
+  "padding": 12,
   "transform": [
+    {
+      "filter": "isValid(datum['cdspp_subtheme']) && isValid(datum['Bubble Total Comments']) && datum['Bubble Total Comments'] > 0"
+    },
     {
       "calculate": "datum['cdspp_subtheme']",
       "as": "Subtheme"
     },
     {
-      "calculate": "datum['cdspp_polarity']",
-      "as": "Polarity"
-    },
-    {
-      "calculate": "datum['Theme Visits']",
+      "calculate": "datum['Bubble Total Comments']",
       "as": "Comments"
     },
     {
-      "calculate": "datum['Theme Share %']",
+      "calculate": "datum['Bubble Share %']",
       "as": "Share"
     },
     {
-      "filter": "isValid(datum.Comments) && isValid(datum.Share) && datum.Comments > 0"
+      "calculate": "datum['Bubble Negative %']",
+      "as": "NegativeRate"
     },
     {
-      "calculate": "datum.Polarity == 'Positif' || datum.Polarity == 'Positive' ? 'Positive' : datum.Polarity == 'Négatif' || datum.Polarity == 'Negative' ? 'Negative' : null",
-      "as": "PolarityEN"
+      "calculate": "datum['Bubble Positive Comments']",
+      "as": "PositiveComments"
     },
     {
-      "filter": "isValid(datum.PolarityEN)"
-    },
-    {
-      "calculate": "format(datum.Comments, ',.0f') + ' comments · ' + format(datum.Share, '.1%')",
-      "as": "Details"
+      "calculate": "datum['Bubble Negative Comments']",
+      "as": "NegativeComments"
     },
     {
       "window": [
         {
           "op": "row_number",
-          "as": "LabelRank"
+          "as": "Rank"
         }
       ],
       "sort": [
@@ -60,77 +123,95 @@
           "order": "ascending"
         }
       ]
+    },
+    {
+      "calculate": "format(datum.Comments, ',.0f') + ' comments · ' + format(datum.Share, '.1%')",
+      "as": "LabelDetails"
     }
   ],
-  "encoding": {
-    "x": {
-      "field": "Comments",
-      "type": "quantitative",
-      "title": "Number of comments",
-      "scale": {
-        "zero": true,
-        "domainMin": 0,
-        "padding": 40
+  "layer": [
+    {
+      "data": {
+        "values": [
+          { "Threshold": 0.5 }
+        ]
       },
-      "axis": {
-        "format": ",d",
-        "tickCount": 6,
-        "grid": true
+      "mark": {
+        "type": "rule",
+        "strokeDash": [5, 5],
+        "strokeWidth": 1.5,
+        "color": "#94A3B8"
+      },
+      "encoding": {
+        "y": {
+          "field": "Threshold",
+          "type": "quantitative"
+        }
       }
     },
-    "y": {
-      "field": "Share",
-      "type": "quantitative",
-      "title": "Share of comments",
-      "scale": {
-        "zero": true,
-        "domainMin": 0,
-        "padding": 35
-      },
-      "axis": {
-        "format": ".0%",
-        "tickCount": 5,
-        "grid": true
-      }
-    }
-  },
-  "layer": [
     {
       "mark": {
         "type": "circle",
-        "opacity": 0.6,
-        "strokeWidth": 1.2
+        "opacity": 0.78,
+        "stroke": "white",
+        "strokeWidth": 1.4
       },
       "encoding": {
-        "size": {
+        "x": {
           "field": "Comments",
           "type": "quantitative",
+          "title": "Number of comments",
           "scale": {
-            "range": [35, 1000]
+            "zero": true,
+            "padding": 35
           },
-          "legend": null
+          "axis": {
+            "format": ",d",
+            "tickCount": 6,
+            "grid": true
+          }
+        },
+        "y": {
+          "field": "NegativeRate",
+          "type": "quantitative",
+          "title": "Negative share",
+          "scale": {
+            "domain": [0, 1]
+          },
+          "axis": {
+            "format": ".0%",
+            "tickCount": 6,
+            "grid": true
+          }
+        },
+        "size": {
+          "field": "Share",
+          "type": "quantitative",
+          "legend": null,
+          "scale": {
+            "range": [120, 2200]
+          }
         },
         "color": {
-          "field": "PolarityEN",
-          "type": "nominal",
+          "field": "NegativeRate",
+          "type": "quantitative",
+          "title": "Negative share",
           "scale": {
-            "domain": ["Positive", "Negative"],
-            "range": ["#18A942", "#F04452"]
+            "domain": [0, 0.5, 1],
+            "range": ["#1DB954", "#F2C94C", "#F04452"]
           },
           "legend": {
-            "title": null,
             "orient": "top",
-            "direction": "horizontal"
+            "direction": "horizontal",
+            "gradientLength": 180,
+            "format": ".0%"
           }
         },
         "tooltip": [
           {
             "field": "Subtheme",
+            "type": "nominal",
             "title": "Sub-theme"
-          },
-          {
-            "field": "PolarityEN",
-            "title": "Polarity"
           },
           {
             "field": "Comments",
@@ -141,7 +222,25 @@
           {
             "field": "Share",
             "type": "quantitative",
-            "title": "Share of comments",
+            "title": "Share of current selection",
+            "format": ".1%"
+          },
+          {
+            "field": "PositiveComments",
+            "type": "quantitative",
+            "title": "Positive comments",
+            "format": ",.0f"
+          },
+          {
+            "field": "NegativeComments",
+            "type": "quantitative",
+            "title": "Negative comments",
+            "format": ",.0f"
+          },
+          {
+            "field": "NegativeRate",
+            "type": "quantitative",
+            "title": "Negative share",
             "format": ".1%"
           }
         ]
@@ -150,23 +249,31 @@
     {
       "transform": [
         {
-          "filter": "datum.LabelRank <= 6"
+          "filter": "datum.Rank <= 8"
         }
       ],
       "mark": {
         "type": "text",
+        "font": "Segoe UI",
         "fontSize": 11,
         "fontWeight": "bold",
-        "color": "#25315B",
-        "limit": 175,
-        "align": {
-          "expr": "datum.LabelRank <= 2 ? 'right' : 'center'"
-        },
+        "color": "#1F2937",
+        "limit": 170,
+        "align": "left",
+        "dx": 10,
         "dy": {
-          "expr": "datum.LabelRank % 2 == 1 ? -35 : 25"
+          "expr": "datum.Rank % 2 == 0 ? -10 : 12"
         }
       },
       "encoding": {
+        "x": {
+          "field": "Comments",
+          "type": "quantitative"
+        },
+        "y": {
+          "field": "NegativeRate",
+          "type": "quantitative"
+        },
         "text": {
           "field": "Subtheme",
           "type": "nominal"
@@ -176,49 +283,58 @@
     {
       "transform": [
         {
-          "filter": "datum.LabelRank <= 6"
+          "filter": "datum.Rank <= 8"
         }
       ],
       "mark": {
         "type": "text",
+        "font": "Segoe UI",
         "fontSize": 10,
-        "color": "#64748B",
-        "align": {
-          "expr": "datum.LabelRank <= 2 ? 'right' : 'center'"
-        },
+        "color": "#6B7280",
+        "limit": 170,
+        "align": "left",
+        "dx": 10,
         "dy": {
-          "expr": "datum.LabelRank % 2 == 1 ? -22 : 38"
+          "expr": "datum.Rank % 2 == 0 ? 4 : 26"
         }
       },
       "encoding": {
+        "x": {
+          "field": "Comments",
+          "type": "quantitative"
+        },
+        "y": {
+          "field": "NegativeRate",
+          "type": "quantitative"
+        },
         "text": {
-          "field": "Details",
+          "field": "LabelDetails",
           "type": "nominal"
         }
       }
     }
   ],
   "config": {
-    "font": "Segoe UI",
     "view": {
       "stroke": null
     },
+    "font": "Segoe UI",
     "axis": {
-      "labelColor": "#64748B",
+      "labelColor": "#6B7280",
       "titleColor": "#25315B",
       "labelFontSize": 10,
       "titleFontSize": 11,
       "titleFontWeight": "normal",
       "titlePadding": 10,
-      "gridColor": "#E5E8EF",
+      "gridColor": "#E5E7EB",
       "domainColor": "#CBD5E1",
       "tickColor": "#CBD5E1"
     },
     "legend": {
+      "labelColor": "#374151",
       "labelFontSize": 11,
-      "labelColor": "#25315B",
-      "symbolType": "circle",
-      "symbolSize": 100
+      "titleColor": "#25315B",
+      "titleFontSize": 11
     }
   }
 }
