@@ -1,24 +1,94 @@
-Feedback Title =
-VAR SelectedSubtheme =
-    SELECTEDVALUE(
-        'cdspp_AI_Themes'[cdspp_subtheme]
-    )
+Le Comptoir – Release Notes
 
-VAR SelectedTheme =
-    SELECTEDVALUE(
-        'cdspp_AI_Themes'[cdspp_theme]
-    )
+Déploiement SPIDI – 11 décembre 2026
 
-RETURN
-    SWITCH(
-        TRUE(),
-        ISFILTERED('cdspp_AI_Themes'[cdspp_subtheme])
-            && NOT ISBLANK(SelectedSubtheme),
-            "Feedback — " & SelectedSubtheme,
+Cette nouvelle version de l’application Le Comptoir apporte une évolution majeure dans l’automatisation du parcours de restitution de matériel, ainsi que plusieurs améliorations fonctionnelles et ergonomiques visant à simplifier le quotidien des techniciens.
 
-        ISFILTERED('cdspp_AI_Themes'[cdspp_theme])
-            && NOT ISBLANK(SelectedTheme),
-            "Feedback — " & SelectedTheme,
+1. Nouvelle fonctionnalité majeure
 
-        "Feedback"
-    )
+Gestion automatique des demandes de restitution existantes
+
+L’application Le Comptoir est désormais en mesure d’identifier et de mettre à jour les demandes de restitution existantes lors du parcours de restitution de matériel.
+
+Lorsqu’une demande éligible est identifiée, l’application la met automatiquement à jour au lieu d’en créer une nouvelle.
+
+Périmètre pris en charge :
+
+* PC
+* Mac
+* Téléphones mobiles
+* Uniquement les demandes de restitution associées aux offres du catalogue Le Comptoir.
+
+Cette évolution permet de :
+
+* Éviter la création de demandes en doublon lorsqu’une demande éligible est identifiée.
+* Réduire les actions manuelles réalisées par les techniciens.
+* Améliorer la qualité et la fiabilité des données.
+* Simplifier le processus de restitution.
+
+À la fin du parcours, l’application indique explicitement si une demande existante a été identifiée et mise à jour ou si une nouvelle demande a été créée.
+
+⚠️ Point de vigilance : lorsqu’une nouvelle demande est créée, le technicien doit s’assurer qu’aucune demande de restitution existante, non prise en charge ou non identifiée par l’application, ne nécessite de traitement complémentaire.
+
+2. Améliorations du parcours de restitution
+
+Sécurisation de l’ajout manuel des équipements
+
+Le bouton Add manually n’est désormais plus directement accessible.
+
+Son utilisation inappropriée pouvait entraîner une absence de mise à jour des données dans HAM.
+
+Le technicien doit désormais :
+
+1. Rechercher systématiquement l’équipement dans le champ de recherche.
+2. Sélectionner l’équipement lorsqu’il est identifié.
+3. Utiliser le bouton Add manually uniquement lorsque la recherche n’a retourné aucun résultat. Le bouton apparaît alors automatiquement.
+
+Nouvelles catégories d’accessoires
+
+Deux nouvelles catégories sont disponibles dans le parcours de restitution :
+
+* Chargeur de poste de travail.
+* Chargeur de téléphone mobile.
+
+Ces catégories permettent de gérer la restitution de chargeurs seuls ou supplémentaires.
+
+Important : il n’est pas nécessaire d’ajouter un chargeur en tant qu’accessoire si sa restitution a déjà été déclarée lors de la restitution du poste de travail ou du téléphone mobile associé.
+
+Affichage du numéro de série
+
+Le numéro de série est désormais affiché dans les informations détaillées des équipements scannés, facilitant leur identification et leur vérification par le technicien.
+
+Suppression de la limite de quantité des accessoires
+
+La précédente limitation à neuf accessoires d’une même catégorie par visite a été supprimée.
+
+Il est désormais possible de restituer plus de neuf accessoires d’un même type au cours d’une seule visite.
+
+Refonte de l’écran de fin de restitution
+
+L’écran de fin du parcours de restitution a été entièrement revu afin d’améliorer la lisibilité et la compréhension des informations présentées :
+
+* Nouvelle organisation visuelle des informations.
+* Nouvelles icônes.
+* Interface modernisée.
+* Meilleure visibilité des résultats du traitement.
+
+3. Améliorations de la page Visit Management
+
+* Ajout de l’action de restitution de matériel dans le guide des icônes.
+* Intégration du bouton de restitution de matériel, accompagné d’une flèche, directement sur les cartes de visite afin de rendre cette action plus visible et accessible.
+
+4. Correctifs
+
+Certificat de restitution
+
+Correction de plusieurs anomalies d’affichage dans le certificat de restitution (PV).
+
+Settings – Primary Stockroom
+
+Il est désormais possible de supprimer la Primary Stockroom configurée dans les paramètres de l’application, notamment en cas d’erreur de configuration.
+
+⸻
+
+Cette nouvelle version s’inscrit dans notre démarche d’amélioration continue de l’application Le Comptoir, avec pour objectifs de renforcer l’automatisation des processus, de fiabiliser la traçabilité du matériel et de simplifier l’expérience utilisateur des techniciens.
